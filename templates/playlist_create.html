@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}Musik|Создание плейлиста{% endblock %}
+
+{% block content %}
+    <form method="POST" action="/playlist/create">
+        <p>
+            <label>Название плейлиста:</label>
+            <input type="text" name="title" required>
+        </p>
+    <button type="submit">Создать</button>
+    </form>
+{% endblock %}

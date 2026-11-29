@@ -21,8 +21,24 @@
             {% else %}
                 <p><a href="/like/{{ track.id }}">Добавить в избранное</a></p>
             {% endif %}
+
+            <h3>Добавить в плейлист:</h3>
+            {% if user_playlists %}
+                <ul>
+                    {% for pl in user_playlists %}
+                        <li>
+                            <form method="POST" action="/playlist/{{ pl.id }}/add/{{ track.id }}" style="display: inline;">
+                                  <button type="submit">{{ pl.title }}</button>    
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p><a href="/playlist/create">Создайте плейлист</a>, чтобы добавлять треки.</p>
+            {% endif %}
         {% else %}
             <p><a href="/login">Войдите</a>, чтобы лайкать треки.</p> 
-        {% endif %}   
+        {% endif %}
+
         <p><a href="/tracks">Назад к списку треков</a></p>
 {% endblock %}

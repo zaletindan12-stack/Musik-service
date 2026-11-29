@@ -17,7 +17,7 @@ con = fdb.connect(
 
 @app.route('/')
 def index():
-	return render_template('index.html', username='Ганджубасик')
+	return render_template('index.html')
 
 @app.route('/tracks')
 def tracks():
@@ -72,7 +72,19 @@ def track_page(track_id):
 	is_liked = (cur.fetchone() is not None)
 	cur.close()
 
-	return render_template('track.html', track=track, is_liked=is_liked)
+	user_playlists = []
+	if user_id is not None:
+		cur = con.cursor()
+		cur.execute("SELECT ID, TITLE FROM PLAYLISTS WHERE USER_ID = ? ORDER BY TITLE", (user_id,))
+		pl_rows = cur.fetchall()
+		cur.close()
+		for pl_row in pl_rows:
+			user_playlists.append({
+				'id': pl_row[0],
+				'title': pl_row[1]
+			})
+		
+	return render_template('track.html', track=track, is_liked=is_liked, user_playlists=user_playlists)
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
@@ -167,6 +179,139 @@ def unlike_track(track_id):
 	cur.close()
 
 	return redirect(url_for('track_page', track_id=track_id))
+
+@app.route('/playlist/create', methods=['GET', 'POST'])
+def playlist_create():
+	user_id = session.get('user_id')
+	if user_id is None:
+			flash('Войдите, чтобы создавать плейлисты')
+			return redirect(url_for('login'))
+	
+	if request.method == 'POST':
+		title = request.form['title']
+		cur = con.cursor()
+		cur.execute("INSERT INTO PLAYLISTS (TITLE, USER_ID) "\
+		            "VALUES (?, ?)", (title, user_id))
+		con.commit()
+		cur.close()
+		return redirect(url_for('playlists'))
+	return render_template('playlist_create.html')
+
+@app.route('/playlists')
+def playlists():
+	user_id = session.get('user_id')
+	if user_id is None:
+		flash('Войдите, чтобы видеть ваши плейлисты')
+		return redirect(url_for('login'))
+
+	cur = con.cursor()
+	cur.execute("SELECT ID, TITLE, CREATED_AT FROM PLAYLISTS " \
+	"WHERE USER_ID = ? ORDER BY CREATED_AT DESC", (user_id,))
+	rows = cur.fetchall()
+	cur.close()
+
+	playlists_list = []
+
+	for row in rows:
+		playlists_list.append({
+			'id': row[0],
+			'title': row[1],
+			'created_at': row[2]
+		})
+
+	return render_template('playlists.html', playlists=playlists_list)
+
+@app.route('/playlist/<int:playlist_id>')
+def playlist(playlist_id):
+	user_id = session.get('user_id')
+	if user_id is None:
+		flash('Войдите, чтобы создавать и редактировать плейлисты')
+		return redirect(url_for('login'))
+	
+	cur = con.cursor()
+	cur.execute("SELECT ID, TITLE FROM PLAYLISTS WHERE ID = ? AND USER_ID = ?", (playlist_id, user_id))
+	playlist_row = cur.fetchone()
+	if playlist_row is None:
+		cur.close()
+		flash('У вас нет доступа к этому плейлисту, либо такого плейлиста нет')
+		return redirect(url_for('playlists'))
+	
+	cur.execute("SELECT T.ID, T.TITLE, A.NAME, PT.POS " \
+	"FROM PLAYLISTS_TRACKS PT " \
+	"JOIN TRACKS T ON PT.TRACK_ID = T.ID " \
+	"JOIN ARTISTS A ON T.ARTIST_ID = A.ID " \
+	"WHERE PT.PLAYLIST_ID = ? " \
+	"ORDER BY PT.POS", (playlist_id,))
+	rows = cur.fetchall()
+	cur.close()
+
+	tracks_list = []
+	for row in rows:
+		tracks_list.append({
+			'id': row[0],
+			'title': row[1],
+			'artist': row[2],
+			'position': row[3]
+		})
+	
+	playlist_data = {
+		'id': playlist_row[0],
+		'title': playlist_row[1]
+	}
+
+	return render_template('playlist.html', playlist=playlist_data, tracks=tracks_list)
+
+@app.route('/playlist/<int:playlist_id>/add/<int:track_id>', methods=['POST'])
+def playlist_add_track(playlist_id, track_id):
+	user_id = session.get('user_id')
+	if user_id is None:
+		flash('Войдите, чтобы добавлять треки в плейлист')
+		return redirect(url_for('login'))
+
+	cur = con.cursor()
+	cur.execute("SELECT ID FROM PLAYLISTS WHERE ID = ? AND USER_ID = ?", (playlist_id, user_id))
+	if cur.fetchone() is None:
+		cur.close()
+		flash('Плейлиста не существует или у вас нет доступа к нему')
+		return redirect(url_for('playlists'))
+
+	cur.execute("SELECT ID FROM PLAYLISTS_TRACKS WHERE PLAYLIST_ID = ? AND TRACK_ID = ?", (playlist_id, track_id))
+	if cur.fetchone() is not None:
+		cur.close()
+		flash('Этот трек уже есть в плейлисте')
+		return redirect(url_for('playlist', playlist_id=playlist_id))
+
+	cur.execute("SELECT COALESCE(MAX(POS), 0) " \
+	            "FROM PLAYLISTS_TRACKS WHERE PLAYLIST_ID = ?", (playlist_id,))
+	max_pos = cur.fetchone()[0]
+	cur.execute("INSERT INTO PLAYLISTS_TRACKS (PLAYLIST_ID, TRACK_ID, POS) " \
+	"VALUES (?, ?, ?)", (playlist_id, track_id, max_pos + 1))
+	con.commit()
+	cur.close()
+
+	flash('Трек успешно добавлен в плейлист')
+	return redirect(url_for('playlist', playlist_id=playlist_id))
+
+
+@app.route('/playlist/<int:playlist_id>/remove/<int:track_id>', methods=['POST'])
+def playlist_remove_track(playlist_id, track_id):
+	user_id = session.get('user_id')
+	if user_id is None:
+		flash('Войдите чтобы удалять треки из плейлиста')
+		return redirect(url_for('login'))
+
+	cur = con.cursor()
+	cur.execute("SELECT ID FROM PLAYLISTS WHERE ID = ? AND USER_ID = ?", (playlist_id, user_id))
+	if cur.fetchone() is None:
+		flash('Плейлист не найден или у вас нет доступа к нему')
+		return redirect(url_for('playlists'))
+
+	cur.execute("DELETE FROM PLAYLISTS_TRACKS WHERE PLAYLIST_ID = ? AND TRACK_ID = ?", (playlist_id, track_id))
+	con.commit()
+	cur.close()
+
+	flash('Трек успешно удален из плейлиста')
+	return redirect(url_for('playlist', playlist_id=playlist_id))	
 
 if __name__ == '__main__':
 	app.run(debug=True)

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Musik|{{ playlist.title }}{% endblock %}
+
+{% block content %}
+    <h1>{{ playlist.title }}</h1>
+    {% if tracks %}
+        <ul>
+            {% for track in tracks %}
+                <li>
+                    {{ track.position }}
+                    <a href="/track/{{ track.id }}">{{track.title}}</a> -
+                    {{ track.artist }}
+                    <form method="POST" action="/playlist/{{ playlist.id }}/remove/{{ track.id }}" style="display: inline;">
+                          <button type="submit">Удалить</button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>В этом плейлисте пока нет треков</p>
+    {% endif %}
+{% endblock %}

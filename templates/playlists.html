@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Musik|Плейлисты{% endblock %}
+
+{% block content %}
+    <h1>Мои плейлисты</h1>
+
+    {% for message in get_flashed_messages() %}
+        <p style="color: green;">{{ message }}</p>
+    {% endfor %}
+
+    {% if playlists %}
+        <ul>
+            {% for playlist in playlists %}
+             <li>
+                <a href="/playlist/{{ playlist.id }}">{{ playlist.title }}</a>
+                <small>(создан: {{ playlist.created_at }})</small>
+             </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>У вас пока нет плейлистов</p>
+    {% endif %}
+
+    <p><a href="/playlist/create">Создать плейлист</a></p>
+{% endblock %}
