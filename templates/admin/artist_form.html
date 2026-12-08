@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title%}{% if artist %}Редактировать{% else %}Добавить{% endif %} исполнителя{% endblock %}
+
+{% block content %}
+    <h1>{% if artist %}Редактировать исполнителя{% else %}Добавить исполнителя{% endif %}</h1>
+
+    <form method="POST">
+        <p>
+            <label>Имя:</label><br>
+            <input type="text" name="name" value="{{ artist.name if artist else '' }}" required>
+        </p>
+        <p>
+            <label>Биография:</label><br>
+            <textarea name="bio" rows="5" cols="50">{{ artist.bio if artist else '' }}</textarea>
+        </p>
+        <p>
+            <label>Ссылка на фото:</label><br>
+            <input type="text" name="photo_url" value="{{ artist.photo_url if artist else '' }}">
+        </p>
+        <button type="submit">{% if artist %}Сохранить{% else %}Добавить{% endif %}</button>
+    </form>
+
+    <p><a href="/admin/artists">Назад к списку</a></p>
+{% endblock %}

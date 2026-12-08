@@ -16,11 +16,17 @@
                 <a href="/login">Войти</a> 
                 | Нет аккаунта? <a href="/register">Зарегистрироваться</a>
             {% endif %}
+            {% if session.get('role') == 'moderator' %}
+                | <a href="/admin">Админка</a>
+            {% endif %}
         </header>
 
         <hr>
 
         <main>
+            {% for message in get_flashed_messages() %}
+                <p style="color: red;">{{ message }}</p>
+            {% endfor %}
             {% block content %}{% endblock %}
         </main>
         

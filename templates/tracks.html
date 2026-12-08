@@ -7,17 +7,21 @@
 	<table border="1">
 		<thead>
 		     <tr>
-			<th>ID</th>
 			<th>Название</th>
+			<th>Исполнитель</th>
+            <th>Альбом</th>
+            <th>Жанр</th>
 			<th>Длительность (в секундах)</th>
 		     </tr>
 		</thead>
 		<tbody>
 			{% for track in tracks  %}
 			<tr>
-			    <td>{{track.id}}</td>
 			    <td><a href="/track/{{ track.id }}">{{track.title}}</a></td>
-			    <td>{{track.duration}}</td>
+			    <td>{{ track.artist }}</td>
+                <td>{{ track.album }}</td>
+                <td>{{ track.genre }}</td>
+				<td>{{ track.duration }}</td>
 			</tr>
 			{% endfor  %}
 		</tbody>

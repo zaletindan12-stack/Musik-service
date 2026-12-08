@@ -22,7 +22,12 @@ def index():
 @app.route('/tracks')
 def tracks():
 	cur = con.cursor()
-	cur.execute("SELECT ID, TITLE, DURATION FROM TRACKS ORDER BY ID")
+	cur.execute("SELECT T.ID, T.TITLE, A.NAME, AL.TITLE, G.NAME, T.DURATION "
+	"FROM TRACKS T "
+	"JOIN ARTISTS A ON T.ARTIST_ID = A.ID "
+	"JOIN ALBUMS AL ON T.ALBUM_ID = AL.ID "
+	"JOIN GENRES G ON T.GENRE_ID = G.ID "
+	"ORDER BY T.ID")
 	rows = cur.fetchall()
 	cur.close()
 
@@ -33,7 +38,10 @@ def tracks():
 		tracks_list.append({
 			'id': row[0],
 			'title': row[1],
-			'duration': row[2]
+			'artist': row[2],
+			'album': row[3],
+			'genre': row[4],
+			'duration': row[5]
 		})
 
 	print("DEBUG: tracks_list =", tracks_list)
@@ -312,6 +320,265 @@ def playlist_remove_track(playlist_id, track_id):
 
 	flash('Трек успешно удален из плейлиста')
 	return redirect(url_for('playlist', playlist_id=playlist_id))	
+
+@app.route('/admin')
+def admin_index():
+	if session.get('role') != 'moderator':
+		flash('Доступ запрещен')
+		return redirect(url_for('index'))
+	return render_template('admin/index.html')
+
+@app.route('/admin/tracks')
+def admin_tracks():
+	if session.get('role') != 'moderator':
+		flash('Досуп запрещен')
+		return redirect(url_for('index'))
+
+	cur = con.cursor()
+	cur.execute("SELECT T.ID, T.TITLE, A.NAME, AL.TITLE, G.NAME, T.DURATION "
+	"FROM TRACKS T "
+	"JOIN ARTISTS A ON T.ARTIST_ID = A.ID "
+	"JOIN ALBUMS AL ON T.ALBUM_ID = AL.ID "
+	"JOIN GENRES G ON T.GENRE_ID = G.ID "
+	"ORDER BY T.ID")
+	rows = cur.fetchall()
+	cur.close()
+
+	tracks_list = []
+	for row in rows:
+		tracks_list.append({
+			'id': row[0],
+			'title': row[1],
+			'artist': row[2],
+			'album': row[3],
+			'genre': row[4],
+			'duration': row[5]
+		})
+
+	return render_template('/admin/tracks.html', tracks=tracks_list)
+
+@app.route('/admin/tracks/add', methods=['POST', 'GET'])
+def admin_track_add():
+	if session.get('role') != 'moderator':
+		flash('Доступ запрещен')
+		return redirect(url_for('index'))
+
+	cur = con.cursor()
+	if request.method == 'POST':
+		title = request.form['title']
+		artist_id = request.form['artist_id']
+		album_id = request.form['album_id']
+		genre_id = request.form['genre_id']
+		duration = request.form['duration']
+		audio_url = request.form.get('audio_url', '')
+
+		try:
+			cur.execute("INSERT INTO TRACKS (TITLE, ARTIST_ID, ALBUM_ID, GENRE_ID, DURATION, AUDIO_URL) " \
+			"VALUES (?, ?, ?, ?, ?, ?)", (title, artist_id, album_id, genre_id, duration, audio_url))
+			con.commit()
+			flash('Трек добавлен')
+			return redirect(url_for('admin_tracks'))
+		except fdb.DatabaseError as e:
+			con.rollback()
+			flash(f'Ошибка: {e}')
+			return redirect(url_for('admin_track_add'))
+
+	cur.execute("SELECT ID, NAME FROM ARTISTS ORDER BY NAME")
+	artists = cur.fetchall()
+	cur.execute("SELECT ID, TITLE FROM ALBUMS ORDER BY TITLE")
+	albums = cur.fetchall()
+	cur.execute("SELECT ID, NAME FROM GENRES ORDER BY NAME")
+	genres = cur.fetchall()
+	cur.close()
+
+	return render_template('admin/track_form.html', artists=artists, albums=albums, genres=genres, track=None)	
+
+@app.route('/admin/track/edit/<int:track_id>', methods=['POST', 'GET'])
+def admin_track_edit(track_id):
+	if session.get('role') != 'moderator':
+			flash('Доступ запрещен')
+			return redirect(url_for('index'))
+
+	cur = con.cursor()
+
+	if request.method == 'POST':
+		title = request.form['title']
+		artist_id = request.form['artist_id']
+		album_id = request.form['album_id']
+		genre_id = request.form['genre_id']
+		duration = request.form['duration']
+		audio_url = request.form.get('audio_url', '')
+		
+		try:
+			cur.execute("UPDATE TRACKS SET TITLE = ?, ARTIST_ID = ?, ALBUM_ID = ?, GENRE_ID = ?, DURATION = ?, AUDIO_URL = ? "
+			"WHERE ID = ?", (title, artist_id, album_id, genre_id, duration, audio_url, track_id))
+			con.commit()
+			flash('Трек обновлён')
+			cur.close()
+			return redirect(url_for('admin_tracks'))
+		except fdb.DatabaseError as e:
+			con.rollback()
+			flash(f'Ошибка: {e}')
+			return redirect(url_for('admin_track_edit', track_id=track_id))
+
+	cur.execute("SELECT ID, TITLE, ARTIST_ID, ALBUM_ID, GENRE_ID, DURATION, AUDIO_URL "
+	"FROM TRACKS WHERE ID = ?", (track_id,))
+	row = cur.fetchone()
+
+	if row is None:
+		cur.close()
+		flash('Трек не найден')
+		return redirect(url_for('admin_tracks'))
+
+	track = {
+		'id': row[0],
+		'title': row[1],
+		'artist_id': row[2],
+		'album_id': row[3],
+		'genre_id': row[4],
+		'duration': row[5],
+		'audio_url': row[6]
+	}	
+
+	cur.execute("SELECT ID, NAME FROM ARTISTS ORDER BY NAME")
+	artists = cur.fetchall()
+	cur.execute("SELECT ID, TITLE FROM ALBUMS ORDER BY TITLE")
+	albums = cur.fetchall()
+	cur.execute("SELECT ID, NAME FROM GENRES ORDER BY NAME")
+	genres = cur.fetchall()
+
+	return render_template('admin/track_form.html', track=track, artists=artists, albums=albums, genres=genres)
+
+@app.route('/admin/tracks/delete/<int:track_id>', methods=['POST'])
+def admin_track_delete(track_id):
+	if session.get('role') != 'moderator':
+		flash('Доступ запрещен')
+		return redirect(url_for('index'))
+
+	cur = con.cursor()
+	try:
+		cur.execute("DELETE FROM TRACKS WHERE ID = ?", (track_id,))
+		con.commit()
+		flash('Трек удален')
+	except fdb.DatabaseError as e:
+		con.rollback()
+		flash(f'Нельзя удалить трек: он уже используется в плейлистах или избранном. ({e})')
+	finally:
+		cur.close()
+
+	return redirect(url_for('admin_tracks'))
+
+@app.route('/admin/artists')
+def admin_artists():
+	if session.get('role') != 'moderator':
+		flash('Доступ запрещен')
+		return redirect(url_for('index'))
+
+	cur = con.cursor()
+	cur.execute("SELECT ID, NAME, BIO, PHOTO_URL FROM ARTISTS ORDER BY NAME")
+	rows = cur.fetchall()
+	cur.close()
+
+	artists_list = []
+	for row in rows:
+		artists_list.append({
+			'id': row[0],
+			'name': row[1],
+			'bio': row[2],
+			'photo_url': row[3]
+		})
+
+	return render_template('admin/artists.html', artists=artists_list)
+
+@app.route('/admin/artists/add', methods=['POST', 'GET'])
+def admin_artist_add():
+	if session.get('role') != 'moderator':
+		flash('Доступ запрещен')
+		return redirect(url_for('index'))
+
+	cur = con.cursor()
+
+	if request.method == 'POST':
+		name = request.form['name']
+		bio = request.form.get('bio', '')
+		photo_url = request.form.get('photo_url', '')
+
+		try:
+			cur.execute("INSERT INTO ARTISTS (NAME, BIO, PHOTO_URL) " \
+			"VALUES (?, ?, ?)", (name, bio, photo_url))
+			con.commit()
+			flash('Исполнитель добавлен')
+			return redirect(url_for('admin_artists'))
+		except fdb.DatabaseError as e:
+			con.rollback()
+			flash(f'Ошибка: {e}')
+			return redirect(url_for('admin_artist_add'))
+		finally:	
+			cur.close()
+
+	return render_template('admin/artist_form.html', artist=None)
+
+@app.route('/admin/artists/edit/<int:artist_id>', methods=['POST', 'GET'])
+def admin_artist_edit(artist_id):
+	if session.get('role') != 'moderator':
+			flash('Доступ запрещен')
+			return redirect(url_for('index'))
+
+	cur = con.cursor()
+
+	if request.method == 'POST':
+		name = request.form['name']
+		bio = request.form.get('bio', '')
+		photo_url = request.form.get('photo_url', '')
+
+		try:
+			cur.execute("UPDATE ARTISTS SET " \
+			"NAME = ?, BIO = ?, PHOTO_URL = ? WHERE ID = ?", (name, bio, photo_url, artist_id))
+			con.commit()
+			flash('Исполнитель обновлён')
+			return redirect(url_for('admin_artists'))
+		except fdb.DatabaseError as e:
+			con.rollback()
+			flash(f'Ошибка: {e}')
+			return redirect(url_for('admin_artist_edit', artist_id=artist_id))
+
+	cur.execute("SELECT ID, NAME, BIO, PHOTO_URL FROM ARTISTS WHERE ID = ?", (artist_id,))
+	row=cur.fetchone()
+	cur.close()
+
+	if row is None:
+		flash('Исполнитель не найден')
+		return redirect(url_for('admin_artists'))
+
+	artist = {
+		'id': row[0],
+		'name': row[1],
+		'bio': row[2],
+		'photo_url': row[3]
+	}
+
+	return render_template('/admin/artist_form.html', artist=artist)
+
+
+@app.route('/admin/artists/delete/<int:artist_id>', methods=['POST'])
+def admin_artist_delete(artist_id):
+	if session.get('role') != 'moderator':
+			flash('Доступ запрещен')
+			return redirect(url_for('index'))
+
+	cur = con.cursor()
+	try:
+		cur.execute("DELETE FROM ARTISTS WHERE ID = ?", (artist_id,))
+		con.commit()
+		flash('Исполнитель удалён')
+	except fdb.DatabaseError as e:
+		con.rollback()
+		flash(f'Нельзя удалить: у исполнителя есть альбомы или треки. ({e})')
+	finally:
+		cur.close()
+
+	return redirect(url_for('admin_artists'))
+	
 
 if __name__ == '__main__':
 	app.run(debug=True)

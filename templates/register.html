@@ -4,10 +4,6 @@
 
 {% block content %}
         <h1>Регистрация</h1>
-
-        {% for message in get_flashed_messages() %}
-            <p style="color: red;">{{ message }}</p>
-        {% endfor %}
         
         <form method="POST" action="/register">
             <p>

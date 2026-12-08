@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}{% if track %}Редактировать{% else %}Добавить{% endif %} Трек{% endblock %}
+
+{% block content %}
+    <h1>{% if track %}Редактировать трек{% else %}Добавить{% endif %}</h1>
+
+    <form method="POST">
+        <p>
+            <label>Назание:</label><br>
+            <input type="text" name="title" value="{{ track.title if track else '' }}" required>
+        </p>
+        <p>
+            <label>Исполнитель:</label><br>
+            <select name="artist_id" required>
+                {% for artist in artists %}
+                    <option value="{{ artist[0] }}" {% if track and track.artist_id == artist[0] %}
+                    selected{% endif %}>{{ artist[1] }}
+                    </option>
+                {% endfor %}
+            </select>
+        </p>
+        <p>
+            <label>Альбом:</label><br>
+            <select name="album_id" required>
+                {% for album in albums %}
+                    <option value="{{ album[0] }}" {% if track and track.album_id == album[0] %}
+                    selected{% endif %}>{{ album[1] }}
+                    </option>
+                {% endfor %}
+            </select>
+        </p>
+        <p>
+            <label>Жанр:</label><br>
+            <select name="genre_id" required>
+                {% for genre in genres %}
+                    <option value="{{ genre[0] }}" {% if track and track.genre_id == genre[0] %}
+                    selected{% endif %}>{{ genre[1] }}
+                    </option>
+                {% endfor %}
+            </select>
+        </p>
+        <p>
+            <label>Длительность (в секундах):</label><br>
+            <input type="number" name="duration" value="{{ track.duration if track else '' }}" required>
+        </p>
+        <p>
+            <label>Ссылка на аудио:</label><br>
+            <input type="text" name="audio_url" value="{{ track.audio_url if track else '' }}">
+        </p>
+        <button type="submit">{% if track %}Сохранить{% else %}Добавить{% endif %}</button>
+    </form>
+    <p><a href="/admin/tracks">Назад к списку</a></p>
+{% endblock %}

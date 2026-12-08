@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Admin|Треки{% endblock %}
+
+{% block content %}
+    <h1>Управление треками</h1>
+
+    <p><a href="/admin/tracks/add">Добавить трек</a></p>
+
+    <table border="1">
+        <thead>
+            <tr>
+            <th>ID</th>
+            <th>Название</th>
+            <th>Исполнитель</th>
+            <th>Альбом</th>
+            <th>Жанр</th>
+            <th>Длительность (в секундах)</th>    
+            </tr>
+        </thead>
+        <tbody>
+            {% for track in tracks %}
+            <tr>
+                <td>{{ track.id }}</td>
+                <td><a href="/track/{{ track.id }}">{{ track.title }}</a></td>
+                <td>{{ track.artist }}</td>
+                <td>{{ track.album }}</td>
+                <td>{{ track.genre }}</td>
+                <td>{{ track.duration }}</td>
+                <td>
+                    <a href="/admin/track/edit/{{ track.id }}">Редактировать</a> | 
+                    <form method="POST" action="/admin/tracks/delete/{{ track.id }}" style="display: inline;">
+                        <button type="submit" onclick="return confirm ('Удалить трек?')">Удалить</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}
