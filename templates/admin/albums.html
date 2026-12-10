@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Admin|Альбомы{%endblock%}
+
+{% block content %}
+    <h1>Управление альбомами</h1>
+
+    <p><a href="/admin/albums/add">Добавить альбом</a></p>
+
+    <table border="1">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Название</th>
+                <th>Исполнитель</th>
+                <th>Год релиза</th>
+                <th>URL на обложку</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for album in albums %}
+                <tr>
+                    <td>{{ album.id }}</td>
+                    <td>{{ album.title }}</td>
+                    <td>{{ album.artist_name }}</td>
+                    <td>{{ album.release_year }}</td>
+                    <td>{{ album.cover_url }}</td>
+                    <td>
+                        <a href="/admin/albums/edit/{{ album.id }}">Редактировать</a>
+                        <form method="POST" action="/admin/albums/delete/{{ album.id }}" style="display: inline;">
+                            <button type="submit" onclick="return confirm('Удалить альбом?')">Удалить</button>
+                        </form>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+{% endblock %}

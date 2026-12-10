@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}{% if genre %}Редактировать{% else %}Добавить{% endif %} жанр{% endblock %}
+
+{% block content %}
+    <h1>{% if genre %}Редактировать жанр{% else %}Добавить жанр{%endif %}</h1>
+
+    <form method="POST">
+        <p>
+            <label>Название:</label><br>
+            <input type="text" name="name" value="{{ genre.name if genre else '' }}" required>
+        </p>
+        <button type="submit">{% if genre %}Сохранить{% else %}Добавить{% endif %}</button>
+    </form>
+
+    <p><a href="/admin/genres">Вернуться к списку жанров</a></p>
+{% endblock %}

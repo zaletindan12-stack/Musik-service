@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Admin|Жанры{% endblock %}
+
+{% block content %}
+    <h1>Управление жанрами</h1>
+
+    <p><a href="/admin/genres/add">Добавить жанр</a></p>
+
+    <table border="1">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Название</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for genre in genres %}
+                <tr>
+                    <td>{{ genre.id }}</td>
+                    <td>{{ genre.name }}</td>
+                    <td>
+                        <a href="/admin/genres/edit/{{ genre.id }}">Редактировать</a>
+                        <form method="POST" action="/admin/genres/delete/{{ genre.id }}" style="display: inline;">
+                            <button type="submit" onclick="return confirm('Удалить жанр?')">Удалить</button>
+                        </form>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

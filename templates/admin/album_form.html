@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}{% if album %}Изменение{% else %}Добавление{% endif %} альбома{% endblock %}
+
+{% block content %}
+    <h1>{% if album %}Редактировать альбом{% else %}Добавить альбом{% endif %}</h1>
+    
+    <form method="POST">
+        <p>
+            <label>Название:</label><br>
+            <input type="text" name="title" value="{{ album.title if album else '' }}" required>
+        </p>
+        <p>
+            <label>Исполнитель:</label><br>
+            <select name="artist_id" required>
+                {% for artist in artists %}
+                    <option value="{{ artist[0] }}" {% if album and album.artist_id == artist[0] %}
+                    selected{% endif %}>{{ artist[1] }}
+                    </option>
+                {% endfor %}
+            </select>
+        </p>
+        <p>
+            <label>Год релиза:</label><br>
+            <input type="number" name="release_year" value="{{ album.release_year if album else '' }}" required>
+        </p>
+        <p>
+            <label>Ссылка на обложку:</label><br>
+            <input type="text" name="cover_url" value="{{ album.cover_url if album else '' }}">
+        </p>
+        <button type="submit">{% if album %}Обновить{% else %}Добавить{% endif %}</button>
+    </form>
+
+    <p><a href="/admin/albums">Вернуться к списку</a></p>
+{% endblock %}
